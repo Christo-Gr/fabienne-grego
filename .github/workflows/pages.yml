@@ -1,0 +1,46 @@
+name: Publish Fabienne Grego
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read Pages address
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Extract website archive
+        run: |
+          python3 -m zipfile -e site.zip prepared
+          test -f prepared/fabienne-grego/scripts/prepare-pages.py
+
+      - name: Prepare public URLs
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: python3 prepared/fabienne-grego/scripts/prepare-pages.py --base-url "$PAGES_URL"
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: prepared/fabienne-grego/_site
+
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4
